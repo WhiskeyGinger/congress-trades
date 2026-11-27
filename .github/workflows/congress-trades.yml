@@ -1,0 +1,39 @@
+name: Congress trades
+on:
+  schedule:
+    - cron: "41 13-23/2 * * 1-5"   # every 2 hours on weekdays, ~7:41 AM–5:41 PM Central
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: run, sample, or probe
+        default: run
+concurrency:
+  group: congress-trades
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pypdf
+      - run: python -m unittest
+      - uses: actions/cache/restore@v4
+        with:
+          path: .state
+          key: congress-state-${{ github.run_id }}
+          restore-keys: congress-state-
+      - name: Scan House trade filings
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          MIN_AMOUNT: ${{ vars.MIN_AMOUNT || '15001' }}
+          MODE: ${{ inputs.mode || 'run' }}
+        run: python congress.py
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .state
+          key: congress-state-${{ github.run_id }}
