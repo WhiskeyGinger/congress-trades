@@ -147,7 +147,7 @@ def load_state(path=STATE_PATH):
     if 'seen' not in d: d={'seen':d,'posted':[]}     # older state was just {DocID: filed date}
     d.setdefault('posted',[]); return d
 
-def recap_data(state, today, days=8):
+def recap_data(state, today, days=120):
     """Trades from filings posted in the last `days` days, for the weekly recap (published to the `data` branch)."""
     since=(today-dt.timedelta(days=days)).isoformat()
     return {'kind':'congress-trades','trades':sorted([t for t in state['posted'] if t['filed']>=since],key=lambda t:-t['low'])}
@@ -187,7 +187,7 @@ def run(hook, today=None, fetch=fetch_bytes, send=deliver, state_path=STATE_PATH
         for r in done: seen[r['DocID']]=r['filed'].isoformat()
         st['posted']+=pending
     keep=(today-dt.timedelta(days=60)).isoformat(); st['seen']={k:v for k,v in seen.items() if v>=keep}
-    recent=(today-dt.timedelta(days=21)).isoformat(); st['posted']=[t for t in st['posted'] if t['filed']>=recent]
+    recent=(today-dt.timedelta(days=120)).isoformat(); st['posted']=[t for t in st['posted'] if t['filed']>=recent]
     Path(state_path).parent.mkdir(parents=True,exist_ok=True); Path(state_path).write_text(json.dumps(st,indent=1,sort_keys=True))
     return rep
 
