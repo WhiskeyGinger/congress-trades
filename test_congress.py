@@ -32,6 +32,23 @@ F S : New
 D : Call options; Strike price $500.
 * For the complete list of asset type abbreviations, please visit https://fd.house.gov/reference/asset-type-codes.aspx.
 '''
+REAL='''ID Owner Asset Transaction
+Type
+Date Notification
+Date
+Amount Cap.
+Gains >
+$200?
+SP NVIDIA Corporation - Common Stock
+(NVDA) [ST]
+S (partial) 10/27/2026 11/13/2026 $1,001 - $15,000
+F      S     : New
+S          O : Schwab Brokerage Account
+US Bancorp Del DEPOSITARY SH S G (USB$N) [ST] S 10/29/2026 10/29/2026 $1,001 - $15,000
+F      S     : New
+JT ROYAL BK CDA MTN ZERO CPN 0.00000% 01/10/2031 [CS] S 10/27/2026 11/19/2026 $250,001 - $500,000
+* For the complete list of asset type abbreviations, please visit https://fd.house.gov/reference/asset-type-codes.aspx.
+'''
 TODAY=dt.date(2026,11,27)
 
 def index_zip(rows):
@@ -51,6 +68,8 @@ class Parse(unittest.TestCase):
         self.assertEqual([(x['ticker'],x['tx'],x['owner'],x['low']) for x in t],
                          [('NVDA','Bought','Spouse',250001),('AAPL','Sold some','Self',1001),('MSFT','Bought','Child',15001)])
         self.assertEqual(t[0]['amount'],'$250,001 - $500,000'); self.assertEqual(t[2]['kind'],'OP'); self.assertEqual(t[0]['date'],'2026-10-30')
+    def test_real_filing_layout(self):
+        self.assertEqual([(t['ticker'],t['tx'],t['owner']) for t in C.parse_trades(REAL)],[('NVDA','Sold some','Spouse'),('USB$N','Sold','Self')])
     def test_index_keeps_ptrs(self):
         rows=C.parse_index(index_zip(ROWS)); self.assertEqual([r['DocID'] for r in rows],['20034784','9116142','20030000'])
     def test_efiled(self): self.assertTrue(C.is_efiled('20034784')); self.assertFalse(C.is_efiled('9116142'))

@@ -42,7 +42,7 @@ def pdf_text(data):
             f.write(data); f.flush(); return subprocess.run(['pdftotext',f.name,'-'],capture_output=True,text=True,timeout=60).stdout
 
 AMOUNT=r'(?:\$[\d,]+\s*-\s*\$[\d,]+|Over \$[\d,]+|\$[\d,]+)'
-TRADE_RX=re.compile(r'(?:\b(SP|JT|DC)\s+)?(?P<asset>[^\n$]{2,160}?)\((?P<ticker>[A-Z][A-Z0-9.\-]{0,6})\)\s*(?:\[(?P<kind>[A-Z]{2})\]\s*)?'
+TRADE_RX=re.compile(r'(?:\b(SP|JT|DC)\s+)?(?P<asset>[^\n$]{2,160}?)\((?P<ticker>[A-Z][A-Z0-9.$\-]{0,7})\)\s*(?:\[(?P<kind>[A-Z]{2})\]\s*)?'
                     r'(?P<tx>P|S \(partial\)|S|E)\s+(?P<date>\d{2}/\d{2}/\d{4})\s*(?P<notified>\d{2}/\d{2}/\d{4})\s*(?P<amount>'+AMOUNT+')')
 OWNER={'SP':'Spouse','JT':'Joint','DC':'Child'}
 TX={'P':'Bought','S':'Sold','S (partial)':'Sold some','E':'Exchanged'}
