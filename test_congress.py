@@ -98,6 +98,9 @@ class Run(unittest.TestCase):
         self.assertIn('🔴 **Sold some AAPL** — $1K–$15K',d); self.assertIn('MSFT** option',d); self.assertIn('🔥',d); self.assertIn('⏱️ Disclosed 26 days',d)
         self.assertIn('How to read this',e[-1]['description'])
         self.assertEqual(self.go()['posted'],0); self.assertEqual(len(self.sent),1)
+        r=C.recap_data(C.load_state(self.p),TODAY)['trades']; self.assertEqual([(t['ticker'],t['member'],t['tag']) for t in r][:1],[('NVDA','Jane Q. Example','R-TX07')]); self.assertEqual(len(r),3)
+    def test_old_state_format(self):
+        self.p.write_text(json.dumps({'20034784':'2026-11-25'})); self.assertEqual(self.go()['new'],1)
     def test_small_filings_skipped(self):
         orig=C.MIN_AMOUNT; C.MIN_AMOUNT=10**9
         try: r=self.go()

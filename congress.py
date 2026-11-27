@@ -141,10 +141,20 @@ def deliver(hook, payload, opener=urllib.request.urlopen, sleep=time.sleep, atte
     return False
 
 # --- run --------------------------------------------------------------------------------------------------------------------------
+def load_state(path=STATE_PATH):
+    try: d=json.loads(Path(path).read_text())
+    except (OSError,ValueError): d={}
+    if 'seen' not in d: d={'seen':d,'posted':[]}     # older state was just {DocID: filed date}
+    d.setdefault('posted',[]); return d
+
+def recap_data(state, today, days=8):
+    """Trades from filings posted in the last `days` days, for the weekly recap (published to the `data` branch)."""
+    since=(today-dt.timedelta(days=days)).isoformat()
+    return {'kind':'congress-trades','trades':sorted([t for t in state['posted'] if t['filed']>=since],key=lambda t:-t['low'])}
+
 def run(hook, today=None, fetch=fetch_bytes, send=deliver, state_path=STATE_PATH, max_pdfs=60, pause=0.5, sleep=time.sleep):
     today=today or dt.datetime.now(dt.timezone(dt.timedelta(hours=-5))).date()
-    try: seen=json.loads(Path(state_path).read_text())
-    except (OSError,ValueError): seen={}
+    st=load_state(state_path); seen=st['seen']
     rep={'filings':0,'new':0,'scanned_paper':0,'read':0,'no_trades':0,'below_min':0,'posted':0,'errors':[]}
     years=[today.year]+([today.year-1] if today.month==1 and today.day<=LOOKBACK_DAYS+1 else [])
     rows=[]
@@ -156,7 +166,7 @@ def run(hook, today=None, fetch=fetch_bytes, send=deliver, state_path=STATE_PATH
     cutoff=today-dt.timedelta(days=LOOKBACK_DAYS)
     rows=[r for r in rows if r['filed']>=cutoff]; rep['filings']=len(rows)
     new=[r for r in sorted(rows,key=lambda r:(r['filed'],r['DocID'])) if r['DocID'] not in seen]; rep['new']=len(new)
-    embeds=[]; done=[]
+    embeds=[]; done=[]; pending=[]
     for r in new[:max_pdfs]:
         if not is_efiled(r['DocID']): rep['scanned_paper']+=1; done.append(r); continue
         url=PDF%(r['year'],r['DocID'])
@@ -166,6 +176,8 @@ def run(hook, today=None, fetch=fetch_bytes, send=deliver, state_path=STATE_PATH
         if not trades: rep['no_trades']+=1; continue
         if max(t['low'] for t in trades)<MIN_AMOUNT: rep['below_min']+=1; continue
         name,tag,party=member(r,legis); embeds.append(embed(r,trades,name,tag,party,url))
+        pending+=[{'doc':r['DocID'],'filed':r['filed'].isoformat(),'member':name,'tag':tag,'party':party,'url':url,
+                   'ticker':t['ticker'],'tx':t['tx'],'amount':t['amount'],'low':t['low'],'date':t['date'],'owner':t['owner']} for t in trades]
         if pause: sleep(pause)
     ok=True
     for i in range(0,len(embeds),9):
@@ -173,8 +185,10 @@ def run(hook, today=None, fetch=fetch_bytes, send=deliver, state_path=STATE_PATH
     if ok:
         rep['posted']=len(embeds)
         for r in done: seen[r['DocID']]=r['filed'].isoformat()
-    keep=(today-dt.timedelta(days=60)).isoformat(); seen={k:v for k,v in seen.items() if v>=keep}
-    Path(state_path).parent.mkdir(parents=True,exist_ok=True); Path(state_path).write_text(json.dumps(seen,indent=1,sort_keys=True))
+        st['posted']+=pending
+    keep=(today-dt.timedelta(days=60)).isoformat(); st['seen']={k:v for k,v in seen.items() if v>=keep}
+    recent=(today-dt.timedelta(days=21)).isoformat(); st['posted']=[t for t in st['posted'] if t['filed']>=recent]
+    Path(state_path).parent.mkdir(parents=True,exist_ok=True); Path(state_path).write_text(json.dumps(st,indent=1,sort_keys=True))
     return rep
 
 def sample(today):
@@ -199,5 +213,6 @@ def main():
     if not hook: sys.exit('DISCORD_WEBHOOK_URL is not set (Settings → Secrets and variables → Actions)')
     if mode=='sample': ok=deliver(hook,sample(today)); print('sample delivered' if ok else 'sample failed'); sys.exit(0 if ok else 1)
     rep=run(hook,today); print(json.dumps(rep))
+    Path('recap.json').write_text(json.dumps(recap_data(load_state(),today),indent=1,sort_keys=True))
     if rep['errors'] and not rep['filings']: sys.exit('Could not read the House index: '+'; '.join(rep['errors'][:3]))
 if __name__=='__main__': main()
