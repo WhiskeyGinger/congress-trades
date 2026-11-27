@@ -31,6 +31,7 @@ jobs:
       - name: Scan House trade filings
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          PING_ROLE_ID: ${{ vars.PING_ROLE_ID || '1575983148242698422' }}
           MIN_AMOUNT: ${{ vars.MIN_AMOUNT || '15001' }}
           MODE: ${{ inputs.mode || 'run' }}
         run: python congress.py
