@@ -109,6 +109,11 @@ class Run(unittest.TestCase):
     def test_failed_send_retries_next_time(self):
         self.send=lambda h,m: False; self.assertEqual(self.go()['posted'],0)
         self.send=lambda h,m: self.sent.append(m) or True; self.assertEqual(self.go()['posted'],1)
+    def test_track_record_gets_stock_buys_only(self):
+        r=self.go(); ids=[a['ticker'] for a in r['tracked']]
+        self.assertEqual(ids,['NVDA'])                              # AAPL was sold, MSFT was an option
+        self.assertEqual(r['tracked'][0]['posted'],TODAY.isoformat()); self.assertIn('Jane Q. Example (R-TX07)',r['tracked'][0]['who'])
+        back=C.track_backfill(C.load_state(self.p)); self.assertEqual([b['id'] for b in back],[a['id'] for a in r['tracked']])   # same ids: never added twice
     def test_sample(self): self.assertTrue(C.sample(TODAY)['embeds'][0]['title'].startswith('🧪 SAMPLE'))
 
 if __name__=='__main__': unittest.main()
