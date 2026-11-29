@@ -123,9 +123,38 @@ HOW_TO_READ=('**How to read this**\n'
              '• 🟢 bought · 🔴 sold. Amounts are ranges because that is all the law requires them to report.\n'
              '• Trades are often weeks old by the time they are public, so the price may already have moved. Not financial advice.')
 
-def message(embeds):
+PARTY_COLOR={'D':'#1d4ed8','R':'#b91c1c','I':'#7c3aed'}
+def card_height(n): return 330+124*min(n,3)
+
+def card_html(row, trades, name, tag, party):
+    """Odds & Ends picture card for one filing (cardkit): tinted by party, biggest trades first (up to 3)."""
+    import cardkit as K
+    e=K.esc; trades=sorted(trades,key=lambda t:-t['low']); top=trades[0]
+    late=max((row['filed']-dt.date.fromisoformat(t['date'])).days for t in trades)
+    c=PARTY_COLOR.get(party,'#0b3d0b')
+    bg='linear-gradient(112deg,%s 0%%,%s 46%%,%s 54%%,#0a0d08 100%%)'%(K.shade(c,.55),K.shade(c,.35),K.shade(c,.22))
+    rows=''
+    for t in trades[:3]:
+        tx=t['tx'].upper(); col='grn' if t['tx']=='Bought' else 'red' if t['tx'].startswith('Sold') else 'gold'
+        what='%s %s%s'%(tx,t['ticker'],' OPTION' if t['kind']=='OP' else '')
+        asset=re.sub(r'\s*-\s*Common Stock.*$','',t.get('asset') or '',flags=re.I).upper()
+        src=('' if t['owner']=='Self' else 'BY %s · '%t['owner'].upper())+asset
+        rows+=('<div class="box" style="padding:18px 30px"><div style="min-width:0"><div class="big" style="font-size:32px">%s</div><div class="src m">%s</div></div>'
+               '<div><div class="num %s m" style="font-size:34px">%s</div><div class="note m">traded %s</div></div></div>')%(e(what),e(src),col,e(money(t['amount'])),e(nice_date(t['date'])))
+    more=len(trades)-3
+    body=('<div class="ghost">%s</div>'%e(top['ticker'])+
+          '<div class="row"><div class="badge m">%s</div><div class="kind">%s</div></div>'%(e(money(top['amount'])),e(name))+
+          '<div class="sub">U.S. House · %d trade%s in this filing%s</div>'%(len(trades),'' if len(trades)==1 else 's',(' · %d more not shown'%more) if more>0 else '')+rows)
+    foot='Disclosed %d day%s after the trade%s'%(late,'' if late==1 else 's',' (late, the limit is 45)' if late>45 else '')
+    return K.page(body,'CONGRESS TRADES',tag,bg=bg,height=card_height(len(trades)),foot_left=foot)
+
+def message(embeds, cards=None):
+    """Up to 9 filing embeds plus the how-to-read note. `cards` [(html, height)] ride along as '_cards'; deliver()
+    renders and attaches them when DISCORD_PICK_IMAGES=on and strips them otherwise."""
     es=embeds[:9]; es.append({'description':HOW_TO_READ,'color':9807270})
-    return {'username':'Congress Trades','allowed_mentions':{'parse':[]},'embeds':es}
+    m={'username':'Congress Trades','allowed_mentions':{'parse':[]},'embeds':es}
+    if cards: m['_cards']=list(cards[:9])
+    return m
 
 
 PING_ROLE_ID=os.environ.get('PING_ROLE_ID','').strip()   # 🔔 role members pick in onboarding; pinged on each post
@@ -135,8 +164,18 @@ def with_ping(payload):
         payload=dict(payload,content=('<@&%s> '%PING_ROLE_ID)+(payload.get('content') or ''),allowed_mentions={'parse':[],'roles':[PING_ROLE_ID]})
     return payload
 
-def deliver(hook, payload, opener=urllib.request.urlopen, sleep=time.sleep, attempts=3):
-    payload=with_ping(payload)
+def deliver(hook, payload, opener=urllib.request.urlopen, sleep=time.sleep, attempts=3, render=None):
+    """Post one message. With picture cards on, each filing embed gets its card attached; if rendering or the upload
+    fails, the same message goes out as plain text (role ping kept)."""
+    payload=with_ping(payload); cards=payload.get('_cards'); payload={k:v for k,v in payload.items() if k!='_cards'}
+    import cardkit
+    if cards and cardkit.enabled():
+        files=[]; es=[dict(x) for x in payload['embeds']]
+        for n,card in enumerate(cards):
+            if n>=len(es)-1 or not card: continue
+            page,height=card; name='congress-%d.png'%n; path=(render or cardkit.render)(page,name,height)
+            if path: files.append((name,path)); es[n]['image']={'url':'attachment://'+name}
+        if files and cardkit.post_files(hook,dict(payload,embeds=es),files,opener,sleep,attempts,'CongressTradeAlerts/1.0'): return True
     url=hook+('&' if '?' in hook else '?')+'wait=true'
     for a in range(attempts):
         try:
@@ -175,7 +214,8 @@ def run(hook, today=None, fetch=fetch_bytes, send=deliver, state_path=STATE_PATH
     cutoff=today-dt.timedelta(days=LOOKBACK_DAYS)
     rows=[r for r in rows if r['filed']>=cutoff]; rep['filings']=len(rows)
     new=[r for r in sorted(rows,key=lambda r:(r['filed'],r['DocID'])) if r['DocID'] not in seen]; rep['new']=len(new)
-    embeds=[]; done=[]; pending=[]
+    embeds=[]; done=[]; pending=[]; cards=[]
+    import cardkit; pictures=cardkit.enabled()
     for r in new[:max_pdfs]:
         if not is_efiled(r['DocID']): rep['scanned_paper']+=1; done.append(r); continue
         url=PDF%(r['year'],r['DocID'])
@@ -185,12 +225,13 @@ def run(hook, today=None, fetch=fetch_bytes, send=deliver, state_path=STATE_PATH
         if not trades: rep['no_trades']+=1; continue
         if max(t['low'] for t in trades)<MIN_AMOUNT: rep['below_min']+=1; continue
         name,tag,party=member(r,legis); embeds.append(embed(r,trades,name,tag,party,url))
+        cards.append((card_html(r,trades,name,tag,party),card_height(len(trades))) if pictures else None)
         pending+=[{'doc':r['DocID'],'filed':r['filed'].isoformat(),'member':name,'tag':tag,'party':party,'url':url,
                    'ticker':t['ticker'],'tx':t['tx'],'amount':t['amount'],'low':t['low'],'date':t['date'],'owner':t['owner'],'kind':t['kind']} for t in trades]
         if pause: sleep(pause)
     ok=True
     for i in range(0,len(embeds),9):
-        ok=send(hook,message(embeds[i:i+9])) and ok
+        ok=send(hook,message(embeds[i:i+9],cards[i:i+9] if pictures else None)) and ok
     if ok:
         rep['posted']=len(embeds)
         for r in done: seen[r['DocID']]=r['filed'].isoformat()
@@ -213,7 +254,7 @@ def sample(today):
     row={'filed':today,'StateDst':'TX00'}
     tr=[{'owner':'Spouse','asset':'Example Corp','ticker':'EXMP','kind':'ST','tx':'Bought','date':(today-dt.timedelta(days=20)).isoformat(),'notified':today.isoformat(),'amount':'$250,001 - $500,000','low':250001},
         {'owner':'Self','asset':'Sample Inc','ticker':'SMPL','kind':'ST','tx':'Sold','date':(today-dt.timedelta(days=18)).isoformat(),'notified':today.isoformat(),'amount':'$15,001 - $50,000','low':15001}]
-    m=message([embed(row,tr,'Jane Example','R-TX00','R','https://disclosures-clerk.house.gov/')])
+    m=message([embed(row,tr,'Jane Example','R-TX00','R','https://disclosures-clerk.house.gov/')],[(card_html(row,tr,'Jane Example','R-TX00','R'),card_height(len(tr)))])
     m['embeds'][0]['title']='🧪 SAMPLE — '+m['embeds'][0]['title']
     m['content']='🧪 **Sample with a made-up member of Congress** — this is what real alerts look like.'
     return m
