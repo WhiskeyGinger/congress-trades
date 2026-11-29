@@ -186,7 +186,7 @@ def run(hook, today=None, fetch=fetch_bytes, send=deliver, state_path=STATE_PATH
         if max(t['low'] for t in trades)<MIN_AMOUNT: rep['below_min']+=1; continue
         name,tag,party=member(r,legis); embeds.append(embed(r,trades,name,tag,party,url))
         pending+=[{'doc':r['DocID'],'filed':r['filed'].isoformat(),'member':name,'tag':tag,'party':party,'url':url,
-                   'ticker':t['ticker'],'tx':t['tx'],'amount':t['amount'],'low':t['low'],'date':t['date'],'owner':t['owner']} for t in trades]
+                   'ticker':t['ticker'],'tx':t['tx'],'amount':t['amount'],'low':t['low'],'date':t['date'],'owner':t['owner'],'kind':t['kind']} for t in trades]
         if pause: sleep(pause)
     ok=True
     for i in range(0,len(embeds),9):
@@ -195,10 +195,19 @@ def run(hook, today=None, fetch=fetch_bytes, send=deliver, state_path=STATE_PATH
         rep['posted']=len(embeds)
         for r in done: seen[r['DocID']]=r['filed'].isoformat()
         st['posted']+=pending
+        rep['tracked']=[{'id':'%s|%s|%s|%s'%(t['doc'],t['ticker'],t['date'],t['owner']),'ticker':t['ticker'],'posted':today.isoformat(),
+                         'who':'%s (%s)'%(t['member'],t['tag']),'detail':t['amount'],'url':t['url']}
+                        for t in pending if t['tx']=='Bought' and t.get('kind','ST')!='OP']   # stock buys only (an option's price isn't the stock's)
     keep=(today-dt.timedelta(days=60)).isoformat(); st['seen']={k:v for k,v in seen.items() if v>=keep}
     recent=(today-dt.timedelta(days=120)).isoformat(); st['posted']=[t for t in st['posted'] if t['filed']>=recent]
     Path(state_path).parent.mkdir(parents=True,exist_ok=True); Path(state_path).write_text(json.dumps(st,indent=1,sort_keys=True))
     return rep
+
+def track_backfill(state):
+    """Stock buys already posted (kept 120 days in the state) for the track record; ids match run()'s, so nothing is added twice."""
+    return [{'id':'%s|%s|%s|%s'%(t['doc'],t['ticker'],t['date'],t['owner']),'ticker':t['ticker'],'posted':t['filed'],
+             'who':'%s (%s)'%(t['member'],t['tag']),'detail':t['amount'],'url':t['url']}
+            for t in state.get('posted',[]) if t.get('tx')=='Bought' and t.get('kind','ST')!='OP' and t.get('doc')]
 
 def sample(today):
     row={'filed':today,'StateDst':'TX00'}
@@ -221,7 +230,12 @@ def main():
     hook=os.environ.get('DISCORD_WEBHOOK_URL')
     if not hook: sys.exit('DISCORD_WEBHOOK_URL is not set (Settings → Secrets and variables → Actions)')
     if mode=='sample': ok=deliver(hook,sample(today)); print('sample delivered' if ok else 'sample failed'); sys.exit(0 if ok else 1)
-    rep=run(hook,today); print(json.dumps(rep))
+    rep=run(hook,today); tracked=rep.pop('tracked',[]); print(json.dumps(rep))
+    import track
+    led=track.load(); added=track.add(led,tracked+track_backfill(load_state()))
+    tr=track.daily(led,dt.datetime.now(dt.timezone.utc),os.environ.get('SCOREBOARD_WEBHOOK_URL') or hook,'📊 Congress buys: track record','Congress buy',
+                   username='Congress Trades')
+    track.save(led); print(json.dumps({'track_added':added,**tr}))
     Path('recap.json').write_text(json.dumps(recap_data(load_state(),today),indent=1,sort_keys=True))
     if rep['errors'] and not rep['filings']: sys.exit('Could not read the House index: '+'; '.join(rep['errors'][:3]))
 if __name__=='__main__': main()
