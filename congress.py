@@ -13,6 +13,12 @@ LOOKBACK_DAYS=int(os.environ.get('LOOKBACK_DAYS','4') or 4)      # only filings 
 UA='Mozilla/5.0 (compatible; CongressTradeAlerts/1.0; +https://github.com/WhiskeyGinger/congress-trades)'
 PARTY={'Democrat':'D','Republican':'R','Independent':'I'}
 
+
+def _who(name=None):
+    """House-style webhook identity (Odds & Ends cast avatar + name)."""
+    import cardkit
+    return cardkit.identity('capitol', name)
+
 def fetch_bytes(url, timeout=60):
     req=urllib.request.Request(url,headers={'User-Agent':UA,'Accept':'*/*'})
     with urllib.request.urlopen(req,timeout=timeout) as r: return r.read()
@@ -152,7 +158,7 @@ def message(embeds, cards=None):
     """Up to 9 filing embeds plus the how-to-read note. `cards` [(html, height)] ride along as '_cards'; deliver()
     renders and attaches them when DISCORD_PICK_IMAGES=on and strips them otherwise."""
     es=embeds[:9]; es.append({'description':HOW_TO_READ,'color':9807270})
-    m={'username':'Congress Trades','allowed_mentions':{'parse':[]},'embeds':es}
+    m={**_who(),'allowed_mentions':{'parse':[]},'embeds':es}
     if cards: m['_cards']=list(cards[:9])
     return m
 
@@ -275,7 +281,7 @@ def main():
     import track
     led=track.load(); added=track.add(led,tracked+track_backfill(load_state()))
     tr=track.daily(led,dt.datetime.now(dt.timezone.utc),os.environ.get('SCOREBOARD_WEBHOOK_URL') or hook,'📊 Congress buys: track record','Congress buy',
-                   username='Congress Trades')
+                   username=_who()['username'])
     track.save(led); print(json.dumps({'track_added':added,**tr}))
     Path('recap.json').write_text(json.dumps(recap_data(load_state(),today),indent=1,sort_keys=True))
     if rep['errors'] and not rep['filings']: sys.exit('Could not read the House index: '+'; '.join(rep['errors'][:3]))
