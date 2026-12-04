@@ -1,0 +1,70 @@
+{
+ "alerts": [
+  {
+   "detail": "$50,001 - $100,000",
+   "entry": {
+    "close": 54.90999984741211,
+    "date": "2026-12-02",
+    "spy": 738.8599853515625
+   },
+   "id": "20035340|APHKX|2026-11-06|Self",
+   "posted": "2026-12-02",
+   "results": {},
+   "status": "tracking",
+   "ticker": "APHKX",
+   "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20035340.pdf",
+   "who": "William R. Keating (D-MA09)"
+  },
+  {
+   "detail": "$1,001 - $15,000",
+   "entry": {
+    "close": 702.5,
+    "date": "2026-12-02",
+    "spy": 738.8599853515625
+   },
+   "id": "20035340|TMO|2025-04-04|Self",
+   "posted": "2026-12-02",
+   "results": {},
+   "status": "tracking",
+   "ticker": "TMO",
+   "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20035340.pdf",
+   "who": "William R. Keating (D-MA09)"
+  },
+  {
+   "detail": "$1,001 - $15,000",
+   "entry": {
+    "close": 1424.0699462890625,
+    "date": "2026-12-04",
+    "spy": 728.0800170898438
+   },
+   "id": "20037952|LLY|2026-11-17|Spouse",
+   "posted": "2026-12-04",
+   "results": {},
+   "status": "tracking",
+   "ticker": "LLY",
+   "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20037952.pdf",
+   "who": "Harriet M. Hageman (R-WY00)"
+  },
+  {
+   "detail": "$15,001 - $50,000",
+   "entry": {
+    "close": 138.1699981689453,
+    "date": "2026-12-04",
+    "spy": 728.0800170898438
+   },
+   "id": "20037952|PEP|2026-11-09|Spouse",
+   "posted": "2026-12-04",
+   "results": {},
+   "status": "tracking",
+   "ticker": "PEP",
+   "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20037952.pdf",
+   "who": "Harriet M. Hageman (R-WY00)"
+  }
+ ],
+ "board": {
+  "content": "c0a6402d5cdca54f",
+  "hook": "76f0f20e72c9ad92",
+  "message_id": "1577831071385518141"
+ },
+ "priced_on": "2026-12-04"
+}
