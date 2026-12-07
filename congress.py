@@ -108,6 +108,13 @@ def money(s):
 def nice_date(iso): d=dt.date.fromisoformat(iso); return d.strftime('%b ')+str(d.day)
 
 COLORS={'D':3447003,'R':15548997,'I':10181046}
+def why_line(late):
+    """💡 Why it matters: one plain-English sentence for beginners (2026-12-07). Wording only."""
+    lag=('only %d day%s late, so it\'s still fairly fresh'%(late,'' if late==1 else 's')) if late<=7 else \
+        ('%d days after the trade, so the price may already have moved'%late)
+    return ('💡 **Why it matters:** lawmakers sit close to new laws and contracts, so their trades are worth a look. This one '
+            'was disclosed %s. Research, not a signal to copy.')%lag
+
 def embed(row, trades, name, tag, party, url, max_rows=8):
     trades=sorted(trades,key=lambda t:-t['low']); lines=[]
     for t in trades[:max_rows]:
@@ -120,6 +127,7 @@ def embed(row, trades, name, tag, party, url, max_rows=8):
     big=[t for t in trades if t['low']>=250001]
     if big: lines.append('🔥 Includes a trade of **%s** or more'%money('$%s'%f"{max(t['low'] for t in big)-1:,}"))
     lines.append('⏱️ Disclosed %d day%s after the trade%s'%(late,'' if late==1 else 's',' (late — the limit is 45)' if late>45 else ''))
+    lines.append(why_line(late))
     lines.append('👉 [View the filing](%s)'%url)
     return {'title':'🏛️ CONGRESS TRADE · %s (%s)'%(name,tag),'description':'\n'.join(lines),'color':COLORS.get(party,9807270),
             'footer':{'text':'House disclosure filed %s · research only, not investment advice'%nice_date(filed.isoformat())}}
