@@ -117,3 +117,11 @@ class Run(unittest.TestCase):
     def test_sample(self): self.assertTrue(C.sample(TODAY)['embeds'][0]['title'].startswith('🧪 SAMPLE'))
 
 if __name__=='__main__': unittest.main()
+
+
+class WhyLine(unittest.TestCase):
+    def test_fresh_and_late(self):
+        import congress as C
+        self.assertIn('only 3 days late', C.why_line(3))
+        self.assertIn('30 days after the trade, so the price may already have moved', C.why_line(30))
+        self.assertTrue(C.why_line(1).startswith('💡 **Why it matters:**'))
