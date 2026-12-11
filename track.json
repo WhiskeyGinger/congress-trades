@@ -1,0 +1,109 @@
+{
+ "alerts": [
+  {
+   "detail": "$50,001 - $100,000",
+   "entry": {
+    "close": 54.90999984741211,
+    "date": "2026-12-02",
+    "spy": 738.8599853515625
+   },
+   "id": "20035340|APHKX|2026-11-06|Self",
+   "posted": "2026-12-02",
+   "results": {
+    "7": {
+     "date": "2026-12-09",
+     "ret": 0.00911,
+     "spy": -0.0191
+    }
+   },
+   "status": "tracking",
+   "ticker": "APHKX",
+   "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20035340.pdf",
+   "who": "William R. Keating (D-MA09)"
+  },
+  {
+   "detail": "$1,001 - $15,000",
+   "entry": {
+    "close": 702.5,
+    "date": "2026-12-02",
+    "spy": 738.8599853515625
+   },
+   "id": "20035340|TMO|2025-04-04|Self",
+   "posted": "2026-12-02",
+   "results": {
+    "7": {
+     "date": "2026-12-09",
+     "ret": -0.00868,
+     "spy": -0.0191
+    }
+   },
+   "status": "tracking",
+   "ticker": "TMO",
+   "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20035340.pdf",
+   "who": "William R. Keating (D-MA09)"
+  },
+  {
+   "detail": "$1,001 - $15,000",
+   "entry": {
+    "close": 1424.0699462890625,
+    "date": "2026-12-04",
+    "spy": 728.0800170898438
+   },
+   "id": "20037952|LLY|2026-11-17|Spouse",
+   "posted": "2026-12-04",
+   "results": {
+    "7": {
+     "date": "2026-12-11",
+     "ret": -0.03456,
+     "spy": -0.0313
+    }
+   },
+   "status": "tracking",
+   "ticker": "LLY",
+   "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20037952.pdf",
+   "who": "Harriet M. Hageman (R-WY00)"
+  },
+  {
+   "detail": "$15,001 - $50,000",
+   "entry": {
+    "close": 138.1699981689453,
+    "date": "2026-12-04",
+    "spy": 728.0800170898438
+   },
+   "id": "20037952|PEP|2026-11-09|Spouse",
+   "posted": "2026-12-04",
+   "results": {
+    "7": {
+     "date": "2026-12-11",
+     "ret": -0.0304,
+     "spy": -0.0313
+    }
+   },
+   "status": "tracking",
+   "ticker": "PEP",
+   "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20037952.pdf",
+   "who": "Harriet M. Hageman (R-WY00)"
+  },
+  {
+   "detail": "$15,001 - $50,000",
+   "entry": {
+    "close": 478.6099853515625,
+    "date": "2026-12-08",
+    "spy": 724.3599853515625
+   },
+   "id": "20037987|SPGI|2026-11-02|Spouse",
+   "posted": "2026-12-08",
+   "results": {},
+   "status": "tracking",
+   "ticker": "SPGI",
+   "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20037987.pdf",
+   "who": "Carol D. Miller (R-WV01)"
+  }
+ ],
+ "board": {
+  "content": "c45a400a007cb0a2",
+  "hook": "76f0f20e72c9ad92",
+  "message_id": "1577831071385518141"
+ },
+ "priced_on": "2026-12-11"
+}
