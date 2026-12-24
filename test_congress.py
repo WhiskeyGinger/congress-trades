@@ -119,6 +119,18 @@ class Run(unittest.TestCase):
 if __name__=='__main__': unittest.main()
 
 
+class FreshBuys(unittest.TestCase):
+    def test_fresh_is_within_45_days_of_filing(self):
+        self.assertTrue(C.fresh('2026-11-06','2026-12-21')); self.assertFalse(C.fresh('2026-11-05','2026-12-21'))
+        self.assertFalse(C.fresh('2019-08-01','2026-12-23')); self.assertFalse(C.fresh(None,'2026-12-23'))
+    def test_old_buys_in_a_late_filing_are_not_tracked(self):
+        st={'posted':[{'doc':'1','filed':'2026-12-23','member':'A','tag':'X','url':'u','ticker':'AAPL','tx':'Bought','amount':'$1','date':'2023-02-01','owner':'Self'},
+                      {'doc':'1','filed':'2026-12-23','member':'A','tag':'X','url':'u','ticker':'MSFT','tx':'Bought','amount':'$1','date':'2026-12-01','owner':'Self'}]}
+        self.assertEqual([b['ticker'] for b in C.track_backfill(st)],['MSFT'])
+    def test_prune_stale_drops_old_tracked_buys(self):
+        led={'alerts':[{'id':'1|AAPL|2023-02-01|Self','posted':'2026-12-23'},{'id':'1|MSFT|2026-12-01|Self','posted':'2026-12-23'},{'id':'odd','posted':'2026-12-23'}]}
+        self.assertEqual(C.prune_stale(led),1); self.assertEqual([a['id'] for a in led['alerts']],['1|MSFT|2026-12-01|Self','odd'])
+
 class WhyLine(unittest.TestCase):
     def test_fresh_and_late(self):
         import congress as C
