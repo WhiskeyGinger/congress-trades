@@ -114,6 +114,17 @@ class Run(unittest.TestCase):
         self.assertEqual(ids,['NVDA'])                              # AAPL was sold, MSFT was an option
         self.assertEqual(r['tracked'][0]['posted'],TODAY.isoformat()); self.assertIn('Jane Q. Example (R-TX07)',r['tracked'][0]['who'])
         back=C.track_backfill(C.load_state(self.p)); self.assertEqual([b['id'] for b in back],[a['id'] for a in r['tracked']])   # same ids: never added twice
+    def test_new_year_index_not_published_yet(self):
+        import urllib.error, datetime as dt
+        def f(url):
+            if url.endswith('%dFD.zip'%(TODAY.year+1)): raise urllib.error.HTTPError(url,404,'Not Found',{},None)
+            return self.fetch(url)
+        r=C.run('H',dt.date(TODAY.year+1,1,1),f,self.send,self.p,pause=0)
+        self.assertEqual(r['errors'],[]); self.assertEqual(r['index_not_published'],TODAY.year+1)
+        def g(url):
+            if url.endswith('FD.zip'): raise urllib.error.HTTPError(url,500,'Server Error',{},None)
+            return self.fetch(url)
+        self.assertEqual(C.run('H',dt.date(TODAY.year+1,1,1),g,self.send,self.p,pause=0)['errors'][0],'index %d: HTTPError'%(TODAY.year+1))
     def test_sample(self): self.assertTrue(C.sample(TODAY)['embeds'][0]['title'].startswith('🧪 SAMPLE'))
 
 if __name__=='__main__': unittest.main()

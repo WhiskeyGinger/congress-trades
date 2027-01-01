@@ -222,7 +222,10 @@ def run(hook, today=None, fetch=fetch_bytes, send=deliver, state_path=STATE_PATH
     rows=[]
     for y in years:
         try: rows+=[dict(r,year=y) for r in parse_index(fetch(INDEX%y))]
-        except Exception as e: rep['errors'].append('index %d: %s'%(y,type(e).__name__))
+        except Exception as e:
+            # The Clerk only publishes a year's index once that year's first filing arrives, so early January 404s are expected.
+            if y==today.year and today.month==1 and getattr(e,'code',None)==404: rep['index_not_published']=y; continue
+            rep['errors'].append('index %d: %s'%(y,type(e).__name__))
     try: legis=legislator_map(fetch(LEGISLATORS).decode())
     except Exception as e: legis={}; rep['errors'].append('legislators: %s'%type(e).__name__)
     cutoff=today-dt.timedelta(days=LOOKBACK_DAYS)
